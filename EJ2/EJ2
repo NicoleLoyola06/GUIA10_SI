@@ -1,0 +1,50 @@
+import pandas as pd
+from pgmpy.models import DiscreteBayesianNetwork
+from pgmpy.inference import VariableElimination
+
+# Cargar dataset Titanic
+df = pd.read_csv("EJ2/Titanic-Dataset.csv")
+
+# Seleccionar columnas necesarias
+df = df[['Survived', 'Pclass', 'Sex', 'Age']]
+
+# Eliminar filas con valores nulos
+df.dropna(inplace=True)
+
+# Convertir sexo a valores numéricos
+df['Sex'] = df['Sex'].map({'male': 0, 'female': 1})
+
+# Agrupar edades en categorías
+df['Age'] = pd.cut(
+    df['Age'],
+    bins=[0, 12, 18, 60, 100],
+    labels=[0, 1, 2, 3]
+)
+
+# Convertir Age a entero
+df['Age'] = df['Age'].astype(int)
+
+# Definir la estructura de la Red Bayesiana
+model = DiscreteBayesianNetwork([
+    ('Pclass', 'Survived'),
+    ('Sex', 'Survived'),
+    ('Age', 'Survived')
+])
+
+# Aprender parámetros del modelo
+model.fit(df)
+
+# Crear objeto de inferencia
+infer = VariableElimination(model)
+
+# Probabilidad de supervivencia para una mujer en primera clase
+prob = infer.query(
+    variables=['Survived'],
+    evidence={
+        'Sex': 1,
+        'Pclass': 1
+    }
+)
+
+print("Probabilidad de supervivencia:")
+print(prob)
